@@ -23,6 +23,11 @@ import { Chart, baseOption } from '../components/Chart'
 import { BodyMap, type RegionState } from '../components/BodyMap'
 import { useChartPalette } from '../theme'
 import { useWide } from '../useWide'
+import { hm } from '@shared/readiness'
+import { clockText, nightHours } from '@shared/targets'
+import { sleepGoalProgress } from '@shared/sleepStats'
+import { BEDTIMES, SLEEP_CHOICES, WAKE_TIMES } from '../goalChoices'
+import { useUi } from '../store'
 
 const ALL = '1900-01-01'
 
@@ -107,7 +112,7 @@ export function GoalsPage() {
         <div>
           <h1>Goals</h1>
           <p className="subtle">
-            Strength targets read from Hevy: estimated one-rep max for loaded lifts (using the weight as you log it in Hevy), reps
+            Sleep goals measured against your Garmin nights, and strength targets read from Hevy: estimated one-rep max for loaded lifts (using the weight as you log it in Hevy), reps
             for bodyweight lifts, seconds for holds.
           </p>
         </div>
@@ -120,6 +125,8 @@ export function GoalsPage() {
         )}
       </header>
       {activities.error && <p className="error">{errorText(activities.error)}</p>}
+
+      <SleepGoalsCard settings={settings} today={today} />
 
       {progress.length === 0 ? (
         <SetupCard settings={settings} histories={histories} routineNames={routineNames} today={today} />
@@ -654,5 +661,102 @@ function GoalEditor({
         </div>
       </form>
     </div>
+  )
+}
+
+/**
+ * 0.22 Sleep goals: set here (they used to be in Settings), with how the last 30 nights went against each, from Garmin.
+ * The Sleep page and the Week page draw the same goals as dashed lines.
+ */
+function SleepGoalsCard({ settings, today }: { settings: PublicSettings; today: string }) {
+  const update = useUpdateSettings()
+  const setPage = useUi((s) => s.setPage)
+  const from = addDays(today, -59)
+  const nights = useQuery({ queryKey: keys.nights(from, today), queryFn: () => api.listNights(from, today) }).data ?? []
+  const p = useMemo(
+    () => sleepGoalProgress(nights, { minutes: settings.sleepGoalMinutes, bedtime: settings.bedtimeGoal, wake: settings.wakeGoal }, today),
+    [nights, settings.sleepGoalMinutes, settings.bedtimeGoal, settings.wakeGoal, today]
+  )
+  const hasSleep = p.nights > 0
+  const rows = [
+    {
+      id: 'sleep-goal-minutes',
+      label: 'Sleep',
+      control: (
+        <select className="goal-select" value={settings.sleepGoalMinutes} onChange={(e) => update.mutate({ sleepGoalMinutes: Number(e.target.value) })}>
+          {SLEEP_CHOICES.map((m) => (
+            <option key={m} value={m}>{hm(m)} a night</option>
+          ))}
+        </select>
+      ),
+      done: p.atGoal,
+      of: p.nights,
+      what: 'nights at it'
+    },
+    {
+      id: 'sleep-goal-bedtime',
+      label: 'Asleep by',
+      control: (
+        <select className="goal-select" value={settings.bedtimeGoal} onChange={(e) => update.mutate({ bedtimeGoal: e.target.value })}>
+          {BEDTIMES.map((t) => (
+            <option key={t} value={t}>{clockText(nightHours(t))}</option>
+          ))}
+        </select>
+      ),
+      done: p.bedOnTime,
+      of: p.bedNights,
+      what: 'nights asleep within 30 min of it'
+    },
+    {
+      id: 'sleep-goal-wake',
+      label: 'Up at',
+      control: (
+        <select className="goal-select" value={settings.wakeGoal} onChange={(e) => update.mutate({ wakeGoal: e.target.value })}>
+          {WAKE_TIMES.map((t) => (
+            <option key={t} value={t}>{clockText(nightHours(t))}</option>
+          ))}
+        </select>
+      ),
+      done: p.wakeOnTime,
+      of: p.wakeNights,
+      what: 'mornings within 30 min of it'
+    }
+  ]
+  const then = p.previousAtGoal != null && p.previousNights >= 7 ? Math.round((p.previousAtGoal / p.previousNights) * 100) : null
+  const now = p.nights ? Math.round((p.atGoal / p.nights) * 100) : null
+  return (
+    <section className="card sleep-goals" id="sleep-goals">
+      <div className="card-header">
+        <h2>Sleep</h2>
+        <button className="link-button" onClick={() => setPage('sleep')}>
+          Open Sleep
+        </button>
+      </div>
+      <p className="subtle small">
+        {hasSleep
+          ? `The last 30 nights from Garmin.${p.streak > 1 ? ` ${p.streak} nights in a row at your sleep goal.` : ''}${now != null && then != null ? ` ${now}% of nights at your goal, ${now > then ? 'up from' : now < then ? 'down from' : 'the same as'} ${then}% the 30 before.` : ''}`
+          : 'Connect Garmin in Settings to see how your nights measure up.'}
+      </p>
+      <ul className="sleep-goal-list">
+        {rows.map((r) => (
+          <li key={r.id} id={r.id}>
+            <span className="sleep-goal-label">{r.label}</span>
+            {r.control}
+            {hasSleep && r.of > 0 ? (
+              <span className="sleep-goal-progress">
+                <span className="sleep-goal-track">
+                  <span className="sleep-goal-fill" style={{ width: `${(r.done / r.of) * 100}%` }} />
+                </span>
+                <span className="subtle small">
+                  {r.done} of {r.of} {r.what}
+                </span>
+              </span>
+            ) : (
+              <span />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

@@ -63,7 +63,10 @@ export function SleepPage() {
       <header className="page-header">
         <div>
           <h1>Sleep</h1>
-          <p className="subtle">From your Garmin watch. Each night is shown under the morning it ends.</p>
+          <p className="subtle">
+            From your Garmin watch. Each night is shown under the morning it ends. Goals: {hm(goal)} a night, asleep by {clockText(nightHours(bedGoal))}, up at {clockText(nightHours(wakeGoal))}.{' '}
+            <button className="link-button" onClick={() => setPage('goals')}>Change</button>
+          </p>
         </div>
         <div className="segmented">
           {RANGES.map((r, i) => (

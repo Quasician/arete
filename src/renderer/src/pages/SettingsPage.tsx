@@ -21,6 +21,7 @@ import { api, errorText, keys, useClaudeStatus, useSettings, useUpdateSettings, 
 import { timeAgo } from '../format'
 import { guessLocation, sunTimes } from '@shared/sun'
 import { useTheme, type ThemeName } from '../theme'
+import { useUi } from '../store'
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -761,18 +762,11 @@ export function describeUpdate(status: UpdateStatus | undefined): string {
 }
 
 // Sleep goals from 5 to 11 hours, in quarter hours; bedtimes and wake times in quarter hours across the night.
-const SLEEP_CHOICES = Array.from({ length: 25 }, (_, i) => 300 + i * 15)
-const quarterHours = (fromHour: number, count: number) =>
-  Array.from({ length: count }, (_, i) => {
-    const total = (fromHour * 60 + i * 15) % 1440
-    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
-  })
-const BEDTIMES = quarterHours(20, 21) // 8 pm to 1 am
-const WAKE_TIMES = quarterHours(4, 21) // 4 am to 9 am
 
 /** Where you should be: each goal draws a dashed line on its chart. */
 function GoalsCard({ settings }: { settings: PublicSettings }) {
   const update = useUpdateSettings()
+  const setPage = useUi((s) => s.setPage)
   const lb = settings.units === 'lb'
   const show = (kg: number) => (lb ? kg / KG_PER_LB : kg).toFixed(1)
   const goal = settings.weightGoal
@@ -796,23 +790,10 @@ function GoalsCard({ settings }: { settings: PublicSettings }) {
       <p className="subtle small">Each goal draws a dashed green line on its chart, so you can see where you should be.</p>
       <div className="settings-grid">
         <span>Sleep</span>
-        <select className="goal-select" value={settings.sleepGoalMinutes} onChange={(e) => update.mutate({ sleepGoalMinutes: Number(e.target.value) })}>
-          {SLEEP_CHOICES.map((m) => (
-            <option key={m} value={m}>{hm(m)} a night</option>
-          ))}
-        </select>
-        <span>Fall asleep by</span>
-        <select className="goal-select" value={settings.bedtimeGoal} onChange={(e) => update.mutate({ bedtimeGoal: e.target.value })}>
-          {BEDTIMES.map((t) => (
-            <option key={t} value={t}>{clockText(nightHours(t))}</option>
-          ))}
-        </select>
-        <span>Wake up at</span>
-        <select className="goal-select" value={settings.wakeGoal} onChange={(e) => update.mutate({ wakeGoal: e.target.value })}>
-          {WAKE_TIMES.map((t) => (
-            <option key={t} value={t}>{clockText(nightHours(t))}</option>
-          ))}
-        </select>
+        <span className="subtle">
+          {hm(settings.sleepGoalMinutes)} a night, asleep by {clockText(nightHours(settings.bedtimeGoal))}, up at {clockText(nightHours(settings.wakeGoal))}.{' '}
+          <button className="link-button" onClick={() => setPage('goals')}>Change on the Goals page</button>
+        </span>
         <span>Active minutes</span>
         <div className="inline-form">
           <input type="number" min="30" max="2000" step="10" value={active} onChange={(e) => setActive(e.target.value)} />
