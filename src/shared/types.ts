@@ -184,6 +184,15 @@ export type SecretName = (typeof SECRET_NAMES)[number]
 
 export type SyncSource = 'hevy' | 'concept2' | 'todoist' | 'withings' | 'garmin'
 
+/** How each connection is named wherever Arete shows it (every source must have one). */
+export const SOURCE_NAMES: Record<SyncSource, string> = {
+  hevy: 'Hevy',
+  concept2: 'Concept2',
+  todoist: 'Todoist',
+  withings: 'Withings',
+  garmin: 'Garmin'
+}
+
 export interface SyncStatus {
   at: string
   ok: boolean
