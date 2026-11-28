@@ -97,7 +97,7 @@ export function syncHabitTasks(settings: Settings, repo: Repo, now = new Date())
       // 6. Sunday: last full week's review, once.
       const habits = settings.habits.filter((h) => h.active)
       const thisWeek = weekStartOf(today)
-      // 0.14: when Praxis is running it shows the habit review inside its own weekly review, so no second task.
+      // 0.15: when Praxis is running it shows the habit review inside its own weekly review, so no second task.
       if (addDays(thisWeek, 6) === today && habits.length && settings.lastReviewWeek !== thisWeek && readPraxisToday(now)) {
         settings.setLastReviewWeek(thisWeek)
       } else if (addDays(thisWeek, 6) === today && habits.length && settings.lastReviewWeek !== thisWeek) {

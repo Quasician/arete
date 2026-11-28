@@ -144,7 +144,7 @@ export interface NewMeal {
   portion: Portion
   kcal?: number | null
   proteinG?: number | null
-  /** 0.14: logged with one tap from the grocery plan's menu. */
+  /** 0.15: logged with one tap from the grocery plan's menu. */
   fromPlan?: boolean
 }
 
@@ -322,7 +322,7 @@ export interface AreteApi {
   estimateMeal(id: number): Promise<Meal>
   addMeal(input: NewMeal): Promise<Meal>
   deleteMeal(id: number): Promise<void>
-  /** 0.14: the grocery plan's meals for a day (from the @arete-menu Todoist task). Empty without a Todoist token. */
+  /** 0.15: the grocery plan's meals for a day (from the @arete-menu Todoist task). Empty without a Todoist token. */
   plannedMeals(date: string): Promise<import('./menu.ts').PlannedMeal[]>
 
   getUpdateStatus(): Promise<UpdateStatus>

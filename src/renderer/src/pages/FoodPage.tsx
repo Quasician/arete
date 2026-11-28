@@ -74,7 +74,7 @@ export function FoodPage() {
   )
 }
 
-/** 0.14: today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan. */
+/** 0.15: today's meals from the grocery plan, one tap each, with the plan's numbers. Hidden when there's no plan. */
 function FromPlan({ date, meals }: { date: string; meals: Meal[] }) {
   const invalidate = useInvalidate()
   const planned = useQuery({ queryKey: ['planned', date], queryFn: () => api.plannedMeals(date), staleTime: 5 * 60_000 })

@@ -126,7 +126,7 @@ export function registerIpc(repo: Repo, settings: Settings, getWindow: () => Bro
     return repo.saveMealEstimate(id, estimate)
   })
   handle('addMeal', (input: NewMeal) => repo.addMeal(input))
-  // 0.14: the menu the grocery autopilot put in Todoist, read at most every 10 minutes.
+  // 0.15: the menu the grocery autopilot put in Todoist, read at most every 10 minutes.
   handle('plannedMeals', async (date: string) => {
     const token = settings.getSecret('todoist')
     if (!token) return []

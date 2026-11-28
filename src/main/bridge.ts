@@ -80,12 +80,12 @@ function writeNow(): void {
       goals,
       ...(garminConnected(settings) ? { nights: repo.listNights(addDays(today, -29), today) } : {})
     })
-    // 0.14: each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).
+    // 0.15: each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).
     const ls = settings.public().lastSync ?? {}
     data.sync = Object.fromEntries(
       Object.entries(ls).map(([k, v]) => [k, { ok: !!v?.ok, at: String(v?.at ?? ''), message: String(v?.message ?? '').slice(0, 160) }])
     )
-    // 0.14: last week's habit review, so Praxis's weekly review covers habits too.
+    // 0.15: last week's habit review, so Praxis's weekly review covers habits too.
     data.week = bridgeWeek(settings.habits, activities, today)
     // Only write when something changed (or it's been a while), so Praxis isn't woken for nothing.
     const body = JSON.stringify({ ...data, writtenAt: '' })

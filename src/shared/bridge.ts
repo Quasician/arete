@@ -334,7 +334,7 @@ export function minutesForTick(h: Habit, taskId: string, praxis: PraxisToday | n
 }
 
 /**
- * 0.14: the habit review Praxis shows in its weekly review. On Sunday it's this week so far (the review happens that
+ * 0.15: the habit review Praxis shows in its weekly review. On Sunday it's this week so far (the review happens that
  * day); any other day it's the last full week, Monday to Sunday. Names and counts only.
  */
 export function bridgeWeek(habits: Habit[], activities: Activity[], today: string): BridgeWeek | undefined {
