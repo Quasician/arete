@@ -13,6 +13,8 @@ dist/
 *.sqlite.*
 *.db
 settings.json
+# ...except Claude Code's project settings, which only list enabled plugins.
+!.claude/settings.json
 arete.config.json
 data/
 
