@@ -45,7 +45,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app
+      - run: for i in 1 2 3 4 5 6; do echo "=== run $i"; xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app || exit 1; done
         env:
           ARETE_CHECK_SHOTS: app-check-shots
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
