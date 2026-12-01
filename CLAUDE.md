@@ -30,6 +30,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - `src/renderer/src/` — React UI: one page per tab in `pages/`, shared pieces in `components/`, state in `store.ts`
   (zustand) and data via `@tanstack/react-query` in `api.ts`. Styles are one file, `styles.css`.
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
+  `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
+  counts once, double progression): when you change one of those rules, keep its properties true or update them.
 
 ## Rules that matter
 
