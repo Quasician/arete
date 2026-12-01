@@ -10,7 +10,7 @@ Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm
 
 ```bash
 npm test           # node --test on tests/*.test.ts (no framework, node:assert/strict), ~4s
-npm run typecheck  # tsc for main/preload (tsconfig.node.json) and renderer (tsconfig.web.json)
+npm run typecheck  # tsc for main/preload (tsconfig.node.json), renderer (tsconfig.web.json), then src/shared strictly
 npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, no `any`
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
 npm run verify     # everything CI runs, in order (the release checks too), plus the Lean proofs when `lake` is installed
@@ -33,6 +33,7 @@ on every PR and before every release; run them after a UI change. They need Elec
 
 ```bash
 npm run build && xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app   # ARETE_CHECK_SHOTS=dir keeps screenshots
+npx electron-builder --linux dir --publish never && xvfb-run -a npm run check:packaged   # the packaged app: fuses, starts, IPC answered (CI runs it on Windows)
 ```
 
 Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
@@ -47,7 +48,10 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   (`settings.ts`), syncs (`sync/`, `importers/`, `todoist.ts`, `garmin.ts`, `withings.ts`, `habitSync.ts`), the
   Praxis bridge (`bridge.ts`), the Obsidian vault (`vault.ts`), updater, logging, and all IPC handlers (`ipc.ts`).
 - `src/preload/index.ts` — the `window.arete` API exposed to the renderer; `index.d.ts` attaches it to `Window`. A new IPC call
-  needs a handler in `ipc.ts`, an entry here, and its type in `AreteApi` (`src/shared/types.ts`).
+  needs a handler in `ipc.ts`, an entry here, and its type in `AreteApi` (`src/shared/types.ts`). Register handlers only
+  through the `handle` wrappers in `ipc.ts` and `backupIpc.ts`: they call `assertAppSender` first, which refuses any call
+  that isn't from Arete's own page (`src/shared/ipcSender.ts`). `tests/electronSecurity.test.ts` fails when a handler
+  skips it, a window drops `sandbox`/`contextIsolation`, the CSP loosens, or the fuses in `electron-builder.yml` change.
 - `src/renderer/src/` — React UI: one page per tab in `pages/`, shared pieces in `components/`, state in `store.ts`
   (zustand) and data via `@tanstack/react-query` in `api.ts`. Styles are one file, `styles.css`.
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
@@ -70,6 +74,11 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
   reads tolerant of missing fields, and never edit Praxis's copy by hand: after merging, run `npm run bridge:sync`
   in Praxis (its CI fails until its copy matches Arete's main). Say in the PR when Praxis needs to change too.
+- **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
+  `exactOptionalPropertyTypes` for `src/shared`. An index, a regex group or `xs[0]` may be undefined there: handle it
+  (`?.`, `??`, destructuring with a default, an early return) rather than writing `!`. A field built from something
+  that may be undefined is spread in only when it's there (`...(x ? { x } : {})`) or typed `?: T | undefined`. Other
+  folders join by widening `include`.
 - **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/shared` importing Node, Electron, React,
   the database or `src/main`/`src/renderer`, and fails on unawaited promises, promises passed where nothing waits for
   them, non-exhaustive switches and `any` (plus unsafe `any` assignments in `src/main/`). Violations that predate the
