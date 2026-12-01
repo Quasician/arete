@@ -12,7 +12,14 @@ Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm
 npm test           # node --test on tests/*.test.ts (no framework, node:assert/strict), ~4s
 npm run typecheck  # tsc for main/preload (tsconfig.node.json) and renderer (tsconfig.web.json)
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
+npm run verify     # everything CI's check job runs, in order, plus the Lean proofs when `lake` is installed
 ```
+
+**Run `npm run verify` before pushing;** it stops at the first failure (`npm run verify -- --quick` runs only tests,
+typecheck and the audit). CI fails when a dependency the app ships has a high or critical `npm audit` advisory;
+advisories in build tooling only warn. Dependabot (`.github/dependabot.yml`) opens grouped update PRs weekly.
+Workflows default to read-only permissions and pin third-party actions to commit SHAs: keep both when you add a
+workflow or step.
 
 Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
 `npm run dev` and `dist:win` need a desktop and Windows; you usually can't run them here.
