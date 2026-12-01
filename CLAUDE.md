@@ -11,7 +11,16 @@ Node 22. In a Linux container, install with `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm
 ```bash
 npm test           # node --test on tests/*.test.ts (no framework, node:assert/strict), ~4s
 npm run typecheck  # tsc for main/preload (tsconfig.node.json) and renderer (tsconfig.web.json)
+npm run lint       # eslint: src/shared imports no I/O, no unawaited promises, no `any`
 npm run build      # typecheck + electron-vite build; CI runs `npm test` then this
+```
+
+Release checks (`scripts/app-check/`): the built app in a real Electron window on its own data folder, against
+stand-ins for Hevy and Garmin, clicked through the main screens, the recovery card and Settings → Backups. CI runs them
+on every PR and before every release; run them after a UI change. They need Electron itself (plain `npm ci`):
+
+```bash
+npm run build && xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app   # ARETE_CHECK_SHOTS=dir keeps screenshots
 ```
 
 Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
@@ -33,8 +42,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
   counts once, double progression): when you change one of those rules, keep its properties true or update them.
 - `lean/` — Lean proofs about models of habit strength and double progression (see `lean/README.md`);
-  `tests/lean-vectors.test.ts` checks the TypeScript against them. Changing either rule means changing its Lean
-  model too, re-running `lake build` and regenerating `tests/lean-vectors.json`; CI checks both.
+  `tests/lean-vectors.test.ts` checks the TypeScript against thousands of worked examples the models print
+  (`tests/lean-vectors.json`). CI's `proofs` job rebuilds the proofs and fails if that file is out of date.
 
 ## Rules that matter
 
@@ -49,19 +58,47 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
   reads tolerant of missing fields, and never edit Praxis's copy by hand: after merging, run `npm run bridge:sync`
   in Praxis (its CI fails until its copy matches Arete's main). Say in the PR when Praxis needs to change too.
+- **Lint is the layout rules, checked.** `eslint.config.mjs` stops `src/shared` importing Node, Electron, React,
+  the database or `src/main`/`src/renderer`, and fails on unawaited promises, promises passed where nothing waits for
+  them, non-exhaustive switches and `any` (plus unsafe `any` assignments in `src/main/`). Violations that predate the
+  linter are listed in `eslint-suppressions.json`; don't add to it. When you fix some, run
+  `npx eslint . --prune-suppressions` to shrink it. Suppress a new one only with
+  `// eslint-disable-next-line <rule> -- why`.
 - **Todoist is the user's real task list.** Only send what changed, never rewrite finished tasks, and keep any
   bulk change behind a preview or confirmation, as the reading plan and Hevy progression already do.
 - **External syncs fail quietly.** A failing sync (Hevy, Concept2, Garmin, Withings, Todoist) is logged and shown
   in Settings; it must never stop the bridge file, other syncs or the UI.
 
+## Changing habit strength or double progression
+
+These two rules are proved in Lean, so changing them takes one more step than other code. It applies when a change
+alters what `habitStatus` (`src/shared/habits.ts`) computes for strength, repetitions or the miss streak, or what
+`progressExercise` (`src/shared/progression.ts`) returns (including the constants they use and the words its `why`
+starts with). Other changes to those files, and everything else, don't touch Lean.
+
+1. Change the TypeScript, and the matching model: `lean/Arete/Strength.lean` or `lean/Arete/Progression.lean`.
+2. Install Lean if it isn't there, at the version in `lean/lean-toolchain` (the CI step shows how: download
+   `lean-<v>-linux.tar.zst` from the lean4 releases and put its `bin/` on `PATH`; without `zstd`, Python's
+   `zstandard` unpacks it). There are no Lean packages to fetch.
+3. `cd lean && lake build` (a few seconds) until every proof checks.
+4. `lake exe vectors > ../tests/lean-vectors.json`, then `cd .. && npm test`. Never edit that file by hand; if two
+   branches conflict on it, take either side and regenerate it.
+5. Keep the matching properties in `tests/properties.test.ts` true or update them, as for any rule change.
+
+Never delete, weaken or `sorry` a theorem to make the build pass. If the change means a proved property is no longer
+true (say, a miss may now cost more than 18%), that is a decision for the user: say so in the PR, and change the
+theorem only once they agree. Mention in the PR which theorems you touched.
+
 ## Releases and PRs
 
 - **Merging a version bump to `main` publishes a release** (`.github/workflows/release.yml`) that installed copies
-  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for.
+  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for,
+  and give that PR the `release` label: the Release guard check fails any PR to `main` that changes the version
+  without it.
 - Each feature release bumps the minor version (0.28.0 → 0.29.0) and adds or updates its README bullet, tagged
   with the version, e.g. `**Keeping habits (0.27):** …`, in the same plain, second-person style.
 - PR title: a plain-language phrase for what the user gets, then the version, e.g.
   `Keeping habits: slips caught early, restart small or retire on purpose (0.27.0)`.
 - PR body: short bullets in plain words about what changed for the user, then
   `Typecheck, build and all N tests pass.` with the real count.
-- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm test` and `npm run build` before pushing.
+- Add tests in `tests/` for every new rule in `src/shared/`, and run `npm test`, `npm run lint` and `npm run build` before pushing.
