@@ -41,7 +41,7 @@ if (!fs.existsSync(exe)) {
 }
 
 // The fuses electron-builder.yml asks for (the block of `name: true|false` lines under electronFuses:).
-const yml = fs.readFileSync('electron-builder.yml', 'utf8')
+const yml = fs.readFileSync('electron-builder.yml', 'utf8').replace(/\r\n/g, '\n') // a Windows checkout has CRLF line ends
 const wanted = Object.fromEntries(
   (yml.match(/^electronFuses:\n((?: {2}.+\n)+)/m)?.[1] ?? '').trim().split('\n').map((l) => { const [k, v] = l.trim().split(/:\s*/); return [k, v === 'true'] })
 )
@@ -51,6 +51,8 @@ const NAMES = { runAsNode: 'RunAsNode', enableCookieEncryption: 'EnableCookieEnc
 
 await check('the fuses are set as electron-builder.yml asks', async () => {
   if (!Object.keys(wanted).length) throw new Error('no electronFuses in electron-builder.yml')
+  const unknown = Object.keys(wanted).filter((k) => !NAMES[k])
+  if (unknown.length) throw new Error(`fuses this check doesn't know: ${unknown.join(', ')}`)
   const wire = await getCurrentFuseWire(exe)
   const wrong = Object.entries(wanted).filter(([k, want]) => wire[FuseV1Options[NAMES[k]]] !== (want ? FUSE.ENABLE : FUSE.DISABLE)).map(([k]) => k)
   if (wrong.length) throw new Error(`not as asked: ${wrong.join(', ')}`)

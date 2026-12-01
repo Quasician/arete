@@ -81,7 +81,7 @@ test('the page carries a strict Content Security Policy', () => {
 })
 
 test("the installed app's Electron fuses stay locked down", () => {
-  const yml = read('electron-builder.yml')
+  const yml = read('electron-builder.yml').replace(/\r\n/g, '\n')
   const block = yml.match(/^electronFuses:\n((?: {2}.+\n)+)/m)?.[1] ?? ''
   const fuses = Object.fromEntries(block.trim().split('\n').map((l) => { const [k, v] = l.trim().split(/:\s*/); return [k, v] }))
   assert.deepEqual(fuses, {
