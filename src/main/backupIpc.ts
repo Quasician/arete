@@ -2,6 +2,7 @@
 import { app, dialog, ipcMain, type BrowserWindow } from 'electron'
 import { log } from './log.ts'
 import { assertAppSender } from './ipcGuard.ts'
+import { checkArgs, type IpcChannel } from '../shared/ipcArgs.ts'
 import type { Backups } from './backup.ts'
 import { RESTORE_WORD, type BackupState } from '../shared/backup.ts'
 
@@ -20,11 +21,13 @@ export function startBackups(backups: Backups): void {
 }
 
 export function registerBackupIpc(backups: Backups, getWindow: () => BrowserWindow | null): void {
-  const handle = <A extends unknown[], R>(channel: string, fn: (...args: A) => R) =>
+  const handle = <A extends unknown[], R>(channel: IpcChannel, fn: (...args: A) => R) =>
     ipcMain.handle(`arete:${channel}`, async (event, ...args) => {
       assertAppSender(event, channel)
       try {
-        return await fn(...(args as A))
+        const c = checkArgs(channel, args)
+        if (!c.ok) throw new Error(`Arete couldn't read that request (${c.error}).`)
+        return await fn(...(c.args as A))
       } catch (err) {
         log('action', channel, 'FAILED')
         throw err
