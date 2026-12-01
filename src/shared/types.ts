@@ -4,6 +4,7 @@ import type { WeightGoal } from './targets.ts'
 import type { Habit } from './habits.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
+import type { Recovery } from './recovery.ts'
 
 export const ACTIVITY_KINDS = [
   'lift',
@@ -393,12 +394,22 @@ export interface AreteApi {
   /** Names of every exercise in your Hevy routines, logged or not. */
   routineExercises(): Promise<string[]>
   /** Next targets for every routine exercise, worked out from Hevy, without changing anything. */
-  previewProgression(): Promise<{ changes: Change[]; routines: number }>
+  previewProgression(): Promise<{ changes: Change[]; routines: number; held: Change[]; recovery: Recovery | null }>
   /** Writes the next targets into the Hevy routines now. */
   applyProgression(): Promise<Change[]>
 
   /** Puts the version, settings (nothing private) and recent log on the clipboard, for help with problems. */
   copyDiagnostics(): Promise<boolean>
+
+  /** 0.30: the backup folder, the last copy and the copies there are. */
+  getBackups(): Promise<import('./backup.ts').BackupState>
+  /** Sets the backup folder (and makes a copy at once), or turns backups off with null. */
+  setBackupFolder(folder: string | null): Promise<import('./backup.ts').BackupState>
+  /** Picks the backup folder in Windows' folder picker (and makes a copy at once). */
+  chooseBackupFolder(): Promise<import('./backup.ts').BackupState>
+  backUpNow(): Promise<import('./backup.ts').BackupState>
+  /** Replaces the database and settings with a copy's (confirm must be "restore"), then restarts Arete. */
+  restoreBackup(name: string, confirm: string): Promise<{ restarting: true }>
   /** Records an error from the window in Arete's log. */
   logWindowError(message: string): Promise<void>
 
