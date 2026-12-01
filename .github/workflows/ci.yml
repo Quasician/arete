@@ -26,6 +26,8 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Audit build tooling (report only)
         run: npm audit || echo "::warning::npm audit lists advisories in build tooling; see this step's log."
+      # Lint: src/shared stays pure (no I/O), no unawaited promises, no `any` (eslint.config.mjs).
+      - run: npm run lint
       - run: npm test
       # The bridge contract is canonical here; this warns when Praxis's copy needs syncing.
       - run: node scripts/bridge-copy.mjs
