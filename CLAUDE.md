@@ -32,9 +32,7 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - `tests/` — one `*.test.ts` per shared module, importing source with `.ts` extensions.
   `tests/properties.test.ts` holds fast-check property tests for the core rules (habit strength, one workout
   counts once, double progression): when you change one of those rules, keep its properties true or update them.
-- `lean/` — Lean proofs about models of habit strength and double progression (see `lean/README.md`);
-  `tests/lean-vectors.test.ts` checks the TypeScript against them. Changing either rule means changing its Lean
-  model too, re-running `lake build` and regenerating `tests/lean-vectors.json`; CI checks both.
+  These properties are how the rules are checked; there are no formal proofs to keep in step.
 
 ## Rules that matter
 
@@ -57,7 +55,9 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 ## Releases and PRs
 
 - **Merging a version bump to `main` publishes a release** (`.github/workflows/release.yml`) that installed copies
-  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for.
+  pick up within half an hour. Only bump `version` in `package.json` when the PR is a release the user asked for,
+  and give that PR the `release` label: the Release guard check fails any PR to `main` that changes the version
+  without it.
 - Each feature release bumps the minor version (0.28.0 → 0.29.0) and adds or updates its README bullet, tagged
   with the version, e.g. `**Keeping habits (0.27):** …`, in the same plain, second-person style.
 - PR title: a plain-language phrase for what the user gets, then the version, e.g.
