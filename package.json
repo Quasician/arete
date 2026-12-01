@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "test": "node --test --experimental-transform-types --no-warnings tests/*.test.ts",
     "dist:win": "npm run build && electron-builder --win --publish never",
-    "release:win": "npm run build && electron-builder --win --publish always"
+    "release:win": "npm run build && electron-builder --win --publish always",
+    "check:app": "node --experimental-transform-types --no-warnings scripts/app-check/run.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -36,6 +37,7 @@
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "fast-check": "^3.23.2",
+    "playwright-core": "^1.63.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "~5.9.3",
