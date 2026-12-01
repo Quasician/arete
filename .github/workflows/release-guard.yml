@@ -7,6 +7,10 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
+# It only reads the code.
+permissions:
+  contents: read
+
 jobs:
   release-label:
     name: Release label
