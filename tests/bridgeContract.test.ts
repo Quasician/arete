@@ -27,9 +27,7 @@ import { addDays } from '../src/shared/logic.ts'
 
 const TODAY = '2026-11-28'
 
-/**
- * Fields of Praxis's file Arete reads but deliberately doesn't keep. Empty means Arete keeps all of them.
- */
+/** Fields of Praxis's file Arete reads but deliberately doesn't keep. Empty means Arete keeps all of them. */
 const ARETE_IGNORES: string[] = []
 
 test('contract: the names and version match the ones Arete uses', () => {
