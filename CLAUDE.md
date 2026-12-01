@@ -28,6 +28,7 @@ on every PR and before every release; run them after a UI change. They need Elec
 
 ```bash
 npm run build && xvfb-run -a -s "-screen 0 1920x1080x24" npm run check:app   # ARETE_CHECK_SHOTS=dir keeps screenshots
+npx electron-builder --linux dir --publish never && xvfb-run -a npm run check:packaged   # the packaged app: fuses, starts, IPC answered (CI runs it on Windows)
 ```
 
 Run one test file: `node --test --experimental-transform-types --no-warnings tests/habits.test.ts`.
