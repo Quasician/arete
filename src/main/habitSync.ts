@@ -92,8 +92,9 @@ export function syncHabitTasks(
           const minutes = minutesForTick(h, t.taskId, praxis, inRecovery(settings, today) || restarting(h, today))
           repo.addHabitCheckIn(h.kind, today, h.name, minutes)
         }
-        // Close today's occurrence (or the latest one left overdue, or the ticked task itself when it's due later).
-        const task = taskDueOn(tasks, h.todoistTaskIds!, today) ?? tasks.find((x) => x.id === t.taskId) ?? null
+        // Close today's occurrence (or the latest one left overdue). One that has already moved on (Praxis closed it
+        // itself while Arete was away) is left alone, so a repeating task never jumps two dates.
+        const task = taskDueOn(tasks, h.todoistTaskIds!, today)
         if (task) await td.closeTask(task.id)
         repo.saveHabitTask(h.id, today, task?.id ?? t.taskId, t.how === 'skip' ? 'skipped' : 'closed')
         log('praxis tick applied', h.id, today, t.how)
