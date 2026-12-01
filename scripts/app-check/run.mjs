@@ -160,8 +160,8 @@ try {
     await waitFor(async () => (await card('History').innerText()).match(/Upper A/g)?.length >= 8, 'eight Hevy sessions in the history')
     await open('Week')
     await see(/This week/)
-    const sessions = Number((await mainText()).match(/(\d+)\s*\n\s*sessions/)?.[1] ?? 0)
-    if (sessions < 1) throw new Error('the week counts no sessions (today’s walk is one)')
+    // The week's numbers load after the page does: wait for today's walk to be counted.
+    await waitFor(async () => Number((await mainText()).match(/(\d+)\s*\n\s*sessions/)?.[1] ?? 0) >= 1, 'the week to count today’s walk as a session')
   })
 
   await check('Sleep: last night’s short sleep comes from Garmin', async () => {
