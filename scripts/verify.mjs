@@ -18,6 +18,8 @@ function run(label, cmd, args, opts = {}) {
   }
 }
 
+// Lint runs once the repo has a `lint` script (it is being added separately).
+if (JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts?.lint) run('Lint', 'npm', ['run', 'lint'])
 run('Tests', 'npm', ['test'])
 // What ships must have no high or critical advisory; build tooling is listed but does not fail (as in CI).
 run('Audit: what ships', 'npm', ['audit', '--omit=dev', '--audit-level=high'])
