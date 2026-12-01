@@ -1,7 +1,7 @@
 {
   "name": "arete",
   "productName": "Arete",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "description": "Arete: a desktop companion to Praxis that measures training, food and weight.",
   "author": "Quasician",
   "license": "UNLICENSED",
@@ -20,7 +20,8 @@
     "verify": "node scripts/verify.mjs",
     "dist:win": "npm run build && electron-builder --win --publish never",
     "release:win": "npm run build && electron-builder --win --publish always",
-    "check:app": "node --experimental-transform-types --no-warnings scripts/app-check/run.mjs"
+    "check:app": "node --experimental-transform-types --no-warnings scripts/app-check/run.mjs",
+    "check:packaged": "node scripts/app-check/packaged.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
