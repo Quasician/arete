@@ -35,6 +35,9 @@ test('which computer made a copy is read tolerantly, and a bad field is left out
   assert.deepEqual(readMadeBy({ machine: 'Thomas-PC', kind: 'linux', version: 'v1' }), {})
   assert.deepEqual(readMadeBy({ machine: 'abc', kind: 'windows' }), { kind: 'windows' })
   assert.deepEqual(readMadeBy({ machine: 'abcdef01', version: '1.2.3.4' }), { machine: 'abcdef01' })
+  assert.deepEqual(readMadeBy({ machine: 'abcdef0', kind: 'other', version: '1.2' }), { kind: 'other' })
+  assert.deepEqual(readMadeBy({ machine: 'ABCDEF01', version: 'x1.2.3' }), {})
+  assert.deepEqual(readMadeBy({ machine: 'abcdef01!', version: '1.2.3x' }), {})
   assert.deepEqual(readMadeBy(null), {})
   assert.deepEqual(readMadeBy('x'), {})
 })
@@ -72,6 +75,7 @@ test('folders the other computer had are cleared; folders here and other setting
   assert.deepEqual(clearMissingPaths({ vaultPath: null }, ['vaultPath'], exists), { settings: { vaultPath: null }, cleared: [] })
   assert.deepEqual(clearMissingPaths({ vaultPath: '' }, ['vaultPath'], exists), { settings: { vaultPath: '' }, cleared: [] })
   assert.deepEqual(clearMissingPaths({}, ['vaultPath'], exists), { settings: {}, cleared: [] })
+  assert.deepEqual(clearMissingPaths({ vaultPath: 5 }, ['vaultPath'], () => false), { settings: { vaultPath: 5 }, cleared: [] })
 })
 
 // ---- A PC and a Mac sharing one backup folder ----
