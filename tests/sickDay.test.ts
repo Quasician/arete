@@ -113,4 +113,11 @@ test('validSickDay reads stored marks', () => {
   assert.ok(validSickDay({ date: TODAY, on: false, at: `${TODAY}T08:00:00.000Z` }))
   assert.ok(!validSickDay({ date: 'today', on: true, at: '' }))
   assert.ok(!validSickDay(null))
+  assert.ok(!validSickDay('2026-11-28'))
+  const ok = { date: TODAY, on: true, at: `${TODAY}T08:00:00.000Z` }
+  for (const bad of [{ ...ok, date: 20261128 }, { ...ok, date: `x${TODAY}` }, { ...ok, date: `${TODAY}x` }, { ...ok, on: 'yes' }, { ...ok, at: 5 }, { ...ok, at: 'x'.repeat(41) }])
+    assert.ok(!validSickDay(bad), JSON.stringify(bad))
+  assert.ok(validSickDay({ ...ok, at: 'x'.repeat(40) }))
+  // No mark from Praxis even when ours is older or missing.
+  assert.equal(sickFromPraxis({ date: TODAY, on: true, at: `${TODAY}T08:00:00.000Z` }, null, TODAY), null)
 })
