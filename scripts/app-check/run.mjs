@@ -301,7 +301,7 @@ try {
     await see('Daily walk')
   })
 
-  // 0.34: coming home from a trip. A copy your other computer made later is offered, and this one stops copying over it.
+  // 0.33: coming home from a trip. A copy your other computer made later is offered, and this one stops copying over it.
   await check('Settings → Backups: a newer copy from your other computer is offered, and can be set aside', async () => {
     const dir = path.join(backupParent, 'Arete backups')
     const newest = fs.readdirSync(dir).filter((n) => /^\d{4}-/.test(n)).sort().at(-1)

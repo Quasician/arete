@@ -1,4 +1,4 @@
-// 0.34: moving your data between a Windows PC and a Mac with the backups: which copy is offered, which can be restored,
+// 0.33: moving your data between a Windows PC and a Mac with the backups: which copy is offered, which can be restored,
 // and folders from the other computer cleared. The rules, then two real data folders sharing one backup folder.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -54,7 +54,7 @@ test('the newest copy is offered only when the other computer made it after this
   // This computer made the newest copy: up to date, whatever the other made before.
   assert.equal(newerCopyElsewhere([copy(20, pc), copy(90, mac), copy(95, pc)], pc, 95), null)
   assert.equal(newerCopyElsewhere([copy(20, pc), copy(95, pc), copy(90, mac)], pc, null), null)
-  // A copy that doesn't say which computer made it (before 0.34) is never offered.
+  // A copy that doesn't say which computer made it (before 0.33) is never offered.
   assert.equal(newerCopyElsewhere([copy(99)], mac, null), null)
   assert.equal(newerCopyElsewhere([], mac, null), null)
 })
@@ -166,7 +166,7 @@ test('a copy from a newer Arete is refused before anything changes', async () =>
   assert.equal(fs.existsSync(path.join(pc.dataDir, 'before-restore')), false, 'nothing was touched')
 })
 
-test('older copies (before 0.34) still list and restore, and are never offered', async () => {
+test('older copies (before 0.33) still list and restore, and are never offered', async () => {
   const folder = tmp('arete-cloud-')
   const clock = { t: +new Date(2026, 11, 18, 3) }
   const pc = await computer(folder, 'win32', '0.34.0', clock, null)
