@@ -64,7 +64,9 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 ## Rules that matter
 
 - **Privacy.** Nothing personal ever goes in the repo, logs, bridge files or diagnostics: no keys, tokens, meal
-  descriptions, weights, notes or names. `log.ts` and `diagnostics.ts` say what may be recorded; keep to it. Keys
+  descriptions, weights, notes or names. `npm run secrets` (in `verify`, CI over the whole history, and a pre-push hook
+  that `npm ci` installs from `.githooks/`) refuses anything shaped like a key or a data file; a made-up test value that
+  trips it goes in `.secret-scan-allow` by fingerprint, never a real one. `log.ts` and `diagnostics.ts` say what may be recorded; keep to it. Keys
   are stored only through `safeStorage` in `settings.ts` and never reach the renderer.
 - **Database migrations are append-only.** Add a new string to the end of `MIGRATIONS` in `src/main/schema.ts`;
   never edit or reorder an existing one. `PRAGMA user_version` tracks which ran, and users' databases depend on it.
