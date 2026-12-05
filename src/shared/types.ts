@@ -6,6 +6,7 @@ import type { SickDay } from './sickDay.ts'
 import type { LiftGoal } from './goals.ts'
 import type { Change, ProgressionSettings } from './progression.ts'
 import type { Recovery } from './recovery.ts'
+import type { AreteDay, BridgeTraining, BridgeWeek } from './bridge.ts'
 
 export const ACTIVITY_KINDS = [
   'lift',
@@ -333,6 +334,21 @@ export interface AreteApi {
   appInfo(): Promise<AppInfo>
   /** When Praxis last wrote its bridge file (any day), or null when there's no file. */
   praxisSeen(): Promise<{ writtenAt: string | null }>
+  /** Today as Praxis shows it: habits with their task ids, today's sessions, readiness, program week, routine targets. */
+  dayView(): Promise<AreteDay>
+  /** The habit review (and the body) for the last full week, this week on Sundays; null with no active habits. */
+  weekReview(): Promise<BridgeWeek | null>
+  /** The last four weeks of training and sleep, the weekly plan and the program, for Praxis's weekly planner. */
+  trainingHistory(): Promise<BridgeTraining>
+  /**
+   * A habit's task ticked in Praxis (the combined app): done or its tiny version is logged at once; the task is closed
+   * in Todoist by the habit sync, now or on its next pass. The first tick of a habit each day counts.
+   */
+  tickHabitTask(taskId: string, how: 'done' | 'tiny' | 'skip'): Promise<void>
+  /** Takes a tick back: its check-in goes; `movedOn` says the task had already been closed in Todoist. */
+  undoHabitTick(taskId: string): Promise<{ undone: boolean; movedOn: boolean }>
+  /** Syncs now unless a sync was asked for in the last three minutes. */
+  syncIfStale(): Promise<{ started: boolean }>
   getSettings(): Promise<PublicSettings>
   updateSettings(patch: SettingsPatch): Promise<PublicSettings>
   setSecret(name: SecretName, value: string | null): Promise<PublicSettings>
@@ -421,6 +437,10 @@ export interface AreteApi {
   keepThisData(): Promise<import('./backup.ts').BackupState>
   /** Replaces the database and settings with a copy's (confirm must be "restore"), then restarts Arete. */
   restoreBackup(name: string, confirm: string): Promise<{ restarting: true }>
+  /** 0.34: whether Arete has moved into Praxis (quiet: it changes nothing), and since when. */
+  ownerState(): Promise<{ quiet: boolean; since: string | null }>
+  /** 0.34: takes the outside writes back from Praxis ("Use Arete again"). */
+  useAreteAgain(): Promise<{ quiet: boolean; since: string | null }>
   /** Records an error from the window in Arete's log. */
   logWindowError(message: string): Promise<void>
 
