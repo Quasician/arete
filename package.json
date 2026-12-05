@@ -9,6 +9,8 @@
   "main": "./out/main/index.js",
   "homepage": "https://github.com/Quasician/arete",
   "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
+    "secrets": "node scripts/secret-scan.mjs",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json",
