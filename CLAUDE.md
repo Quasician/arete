@@ -77,7 +77,8 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
 - **One writer at a time (0.34).** Once Praxis claims Arete's writes (`<Praxis data>/bridge/praxis-claim.json`), this
   app is quiet: `host.quiet()` stops `runSync`, `runHabitSync` and the morning look, and `ipc.ts` refuses every
   operation that isn't a read (`OP_KINDS`) with `MOVED_IN`. The rules are pure, in `src/shared/owner.ts`; the files and
-  heartbeat are in `src/main/owner.ts`. Never let a quiet Arete reach Todoist, Hevy or the vault. Since 0.34 the code
+  heartbeat are in `src/main/owner.ts`. Never let a quiet Arete reach Todoist, Hevy or the vault. 0.35: a quiet Arete hands
+  its keys (never Todoist's) to Praxis's server on 127.0.0.1 when Praxis asks in `bridge/praxis-keys.json` with a one-time token. Since 0.34 the code
   is developed in the Praxis repo (`arete/`); this repo only receives its releases.
 - **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes` for `src/shared`. An index, a regex group or `xs[0]` may be undefined there: handle it
