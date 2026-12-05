@@ -3,14 +3,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { toLocalDate } from '../shared/logic.ts'
-import { ARETE_FILE, PRAXIS_FILE, areteToday, bridgeWeek, parsePraxisToday, type PraxisToday } from '../shared/bridge.ts'
-import { bodyWeek, reviewWeekStart } from '../shared/weekSummary.ts'
-import { goalProgress } from '../shared/goals.ts'
-import { liftHistories } from '../shared/progress.ts'
-import type { Routine } from '../shared/progression.ts'
-import { listRoutines } from './sync/hevyRoutines.ts'
-import { addDays } from '../shared/logic.ts'
-import { garminConnected, syncGarmin } from './garmin.ts'
+import { ARETE_FILE, PRAXIS_FILE, parsePraxisToday, type PraxisToday } from '../shared/bridge.ts'
+import { buildAreteToday } from './today.ts'
 import type { Repo } from './repo.ts'
 import type { Settings } from './settings.ts'
 import { log } from './log.ts'
@@ -40,6 +34,8 @@ interface BridgeOptions {
   habitSync?: () => Promise<unknown>
   /** 0.32: settings changed from the bridge (a sick day from Praxis): tell the window. */
   onSettingsChanged?: () => void
+  /** 0.34: the morning look for last night's sleep (engine.ts morningLook), every quarter hour. */
+  morning?: () => Promise<void>
 }
 
 let opts: BridgeOptions | null = null
@@ -54,8 +50,6 @@ let lastWant: string | null = null
 let lastTicks = ''
 let lastBridgeSync = 0
 let syncing = false
-/** Hevy routines as of the last sync, for the start card's targets (kept in memory; refreshed after each sync). */
-let routines: Routine[] = []
 
 /** Where Praxis writes its file. Overridable for testing on a machine with a different layout. */
 export function praxisFilePath(appDataDir: string): string {
@@ -89,49 +83,7 @@ function writeNow(): void {
   if (!opts) return
   try {
     const now = new Date()
-    const today = toLocalDate(now)
-    const { repo, settings, appVersion } = opts
-    const activities = repo.allActivities()
-    const units = settings.public().units
-    const goals = settings.liftGoals.map((g) => goalProgress(g, liftHistories(activities), today, units))
-    const data = areteToday(settings.habits, activities, repo.listMeals(today), today, appVersion, now, {
-      units,
-      program: settings.program,
-      routines,
-      goals,
-      plan: settings.plan,
-      sick: settings.sick,
-      ...(garminConnected(settings) ? { nights: repo.listNights(addDays(today, -29), today) } : {})
-    })
-    // 0.15: each service's last sync, for Praxis's connections panel (just whether it worked, when, and its short message).
-    const ls = settings.public().lastSync ?? {}
-    data.sync = Object.fromEntries(
-      Object.entries(ls).map(([k, v]) => [k, { ok: !!v?.ok, at: String(v?.at ?? ''), message: String(v?.message ?? '').slice(0, 160) }])
-    )
-    // 0.15: last week's habit review, so Praxis's weekly review covers habits too.
-    // 0.28: with the body for the same week, so Praxis's review covers Arete's side in one look. A failure here only
-    // leaves the body out; the rest of the file still goes out.
-    let bodyOfWeek: ReturnType<typeof bodyWeek> | undefined
-    try {
-      const rw = reviewWeekStart(today)
-      const pub = settings.public()
-      bodyOfWeek = bodyWeek({
-        today,
-        activities,
-        typical: pub.typicalMinutes,
-        activeGoal: pub.activeMinutesGoal,
-        plan: settings.plan,
-        program: settings.program,
-        nights: garminConnected(settings) ? repo.listNights(addDays(rw.start, -1), rw.end) : null,
-        sleepGoal: pub.sleepGoalMinutes,
-        weights: repo.listWeights(addDays(rw.start, -21), rw.end),
-        meals: repo.listMealsRange(rw.start, rw.end),
-        units
-      })
-    } catch (err) {
-      log('bridge: no body summary', err)
-    }
-    data.week = bridgeWeek(settings.habits, activities, today, bodyOfWeek)
+    const data = buildAreteToday(opts, now)
     // The file still goes out when it's off the contract (Praxis reads tolerantly), but the log says which fields,
     // once per change. Field paths only, never values.
     const off = checkAreteToday(JSON.parse(JSON.stringify(data))).map((p) => p.split(':')[0])
@@ -210,38 +162,14 @@ function poll(): void {
     })
 }
 
-/** Reads the Hevy routines again (after a sync, when targets may have moved on) for the start card. */
-export async function refreshBridgeRoutines(): Promise<void> {
-  const key = opts?.settings.getSecret('hevy')
-  if (!key) return
-  try {
-    routines = (await listRoutines(key)).routines
-    scheduleBridgeWrite()
-  } catch (err) {
-    log('bridge routines FAILED', err)
-  }
-}
-
 /**
  * Mornings: last night only reaches Garmin once your watch syncs to your phone after you wake. Until it's in, look every
  * 15 minutes between 5 and 11, so the morning commit has it soon after.
  */
 const MORNING_EVERY_MS = 15 * 60_000
-let lookingForNight = false
+/** 0.34: the morning look for last night's sleep runs from the engine (engine.ts), so a quiet Arete skips it too. */
 async function morningLook(): Promise<void> {
-  if (!opts || lookingForNight || !garminConnected(opts.settings)) return
-  const now = new Date(), today = toLocalDate(now)
-  if (now.getHours() < 5 || now.getHours() >= 11 || opts.repo.listNights(today, today).some((n) => n.minutes != null)) return
-  lookingForNight = true
-  try {
-    const message = await syncGarmin(opts.settings, opts.repo, now)
-    opts.settings.recordSync('garmin', { at: now.toISOString(), ok: true, message })
-    scheduleBridgeWrite()
-  } catch (err) {
-    log('garmin morning look FAILED', err)
-  } finally {
-    lookingForNight = false
-  }
+  if (opts?.morning) await opts.morning()
 }
 
 export function startBridge(o: BridgeOptions): void {

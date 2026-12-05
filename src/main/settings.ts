@@ -3,7 +3,7 @@
 // never sent to the window: it only learns whether each key is saved.
 import fs from 'node:fs'
 import path from 'node:path'
-import { safeStorage } from 'electron'
+import type { KeyVault } from './host.ts'
 import { emptyPlan } from '../shared/logic.ts'
 import { validHabit, type Habit } from '../shared/habits.ts'
 import { validSickDay, type SickDay } from '../shared/sickDay.ts'
@@ -193,7 +193,15 @@ function validProgram(p: unknown): p is TrainingProgram | null {
 export class Settings {
   private data: StoredSettings
 
-  constructor(private readonly file: string) {
+  /**
+   * keys encrypts what setSecret saves: safeStorage in Arete's own window (hostElectron.ts). lent are keys the host
+   * owns and hands over when asked (inside Praxis, its Todoist token): they are never stored here, and can't be set here.
+   */
+  constructor(
+    private readonly file: string,
+    private readonly keys: KeyVault,
+    private readonly lent: Partial<Record<SecretName, () => string | null>> = {}
+  ) {
     this.data = this.load()
   }
 
@@ -272,7 +280,7 @@ export class Settings {
   }
 
   public(): PublicSettings {
-    const secrets = Object.fromEntries(SECRET_NAMES.map((n) => [n, !!this.data.secrets[n]])) as Record<
+    const secrets = Object.fromEntries(SECRET_NAMES.map((n) => [n, Object.hasOwn(this.lent, n) ? !!this.getSecret(n) : !!this.data.secrets[n]])) as Record<
       SecretName,
       boolean
     >
@@ -294,7 +302,7 @@ export class Settings {
       plan: this.data.plan,
       program: this.data.program,
       secrets,
-      canEncrypt: safeStorage.isEncryptionAvailable(),
+      canEncrypt: this.keys.available(),
       lastSync: this.data.lastSync,
       garminKeyExpires: this.data.garminKeyExpires,
       weightGoal: this.data.weightGoal,
@@ -392,23 +400,32 @@ export class Settings {
 
   setSecret(name: SecretName, value: string | null): void {
     if (!SECRET_NAMES.includes(name)) throw new Error('Unknown key')
+    if (Object.hasOwn(this.lent, name)) throw new Error('That key comes from Praxis: change it there.')
     if (value === null || value.trim() === '') {
       delete this.data.secrets[name]
     } else {
-      if (!safeStorage.isEncryptionAvailable()) {
+      if (!this.keys.available()) {
         throw new Error('Windows encryption is unavailable, so the key was not saved.')
       }
-      this.data.secrets[name] = safeStorage.encryptString(value.trim()).toString('base64')
+      this.data.secrets[name] = this.keys.encrypt(value.trim()).toString('base64')
     }
     this.save()
   }
 
   /** Decrypted key for use in the main process only. */
   getSecret(name: SecretName): string | null {
+    const lent = this.lent[name]
+    if (lent) {
+      try {
+        return lent() || null
+      } catch {
+        return null
+      }
+    }
     const stored = this.data.secrets[name]
     if (!stored) return null
     try {
-      return safeStorage.decryptString(Buffer.from(stored, 'base64'))
+      return this.keys.decrypt(Buffer.from(stored, 'base64'))
     } catch {
       return null
     }

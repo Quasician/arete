@@ -76,7 +76,7 @@ export function SettingsPage() {
   )
 }
 
-function KeysCard({ settings }: { settings: PublicSettings }) {
+export function KeysCard({ settings }: { settings: PublicSettings }) {
   return (
     <section className="card">
       <h2>Connections</h2>
@@ -530,7 +530,7 @@ export function ProgramCard({ program }: { program: TrainingProgram | null }) {
   )
 }
 
-function FitnessCard({ settings }: { settings: PublicSettings }) {
+export function FitnessCard({ settings }: { settings: PublicSettings }) {
   const update = useUpdateSettings()
   return (
     <section className="card">

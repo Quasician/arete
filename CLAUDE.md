@@ -74,6 +74,11 @@ Run one test file: `node --test --experimental-transform-types --no-warnings tes
   doesn't, or when the reader drops a field of Praxis's file. Add fields rather than renaming or removing them, keep
   reads tolerant of missing fields, and never edit Praxis's copy by hand: after merging, run `npm run bridge:sync`
   in Praxis (its CI fails until its copy matches Arete's main). Say in the PR when Praxis needs to change too.
+- **One writer at a time (0.34).** Once Praxis claims Arete's writes (`<Praxis data>/bridge/praxis-claim.json`), this
+  app is quiet: `host.quiet()` stops `runSync`, `runHabitSync` and the morning look, and `ipc.ts` refuses every
+  operation that isn't a read (`OP_KINDS`) with `MOVED_IN`. The rules are pure, in `src/shared/owner.ts`; the files and
+  heartbeat are in `src/main/owner.ts`. Never let a quiet Arete reach Todoist, Hevy or the vault. Since 0.34 the code
+  is developed in the Praxis repo (`arete/`); this repo only receives its releases.
 - **The pure logic is type-checked more strictly.** `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
   `exactOptionalPropertyTypes` for `src/shared`. An index, a regex group or `xs[0]` may be undefined there: handle it
   (`?.`, `??`, destructuring with a default, an early return) rather than writing `!`. A field built from something
